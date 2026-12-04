@@ -28,9 +28,11 @@ hw8/
 │       ├── hw3.json  hw3.txt
 │       └── hw7.json  hw7.txt
 ├── reports/
-│   └── report.md                отчёт с таблицами 1–6, сравнением и рекомендациями
+│   ├── report.md                отчёт с таблицами 1–6, сравнением и рекомендациями
+│   └── report.pdf               PDF-версия отчёта (27 стр., содержание с номерами страниц)
 ├── tools/
-│   └── summarize.py             сводка по сохранённым JSON-отчётам (без повторного сканирования)
+│   ├── summarize.py             сводка по сохранённым JSON-отчётам (без повторного сканирования)
+│   └── make_pdf.py              сборка reports/report.pdf из report.md
 ├── tool-versions.txt            версии инструментов
 ├── run-scans.sh                 скрипт повторного запуска всех четырёх сканирований
 ├── DEMO.md                      сценарий демонстрации/защиты с командами и формулировками
@@ -197,3 +199,24 @@ Bandit:
   (добавьте `--findings`, чтобы получить перечень находок).
 * Сценарий демонстрации работы (команды, ожидаемый вывод, формулировки и ответы
   на вопросы): `DEMO.md`.
+
+## 8. PDF-версия отчёта
+
+`reports/report.pdf` — готовая PDF-версия отчёта: A4, 27 страниц, титульный лист,
+содержание с номерами страниц, нумерация «стр. N из M», все шесть таблиц.
+
+Пересборка после правок `reports/report.md`:
+
+```bash
+./.venv/Scripts/python.exe -m pip install "markdown==3.10" pypdf reportlab pymupdf
+./.venv/Scripts/python.exe tools/make_pdf.py
+# при необходимости указать браузер:
+# ./.venv/Scripts/python.exe tools/make_pdf.py --browser "C:/Program Files/Google/Chrome/Application/chrome.exe"
+```
+
+Как это работает: markdown → HTML (python-markdown, расширения `tables`/`fenced_code`/`toc`) →
+печать в PDF через headless Edge/Chrome → второй проход подставляет номера страниц в
+содержание → `pypdf` + `reportlab` ставят «стр. N из M» → `pymupdf` сжимает файл
+(2.6 МБ → 0.6 МБ). Промежуточный `reports/report.html` в git не попадает.
+
+Требуется установленный Microsoft Edge или Google Chrome; интернет не нужен.

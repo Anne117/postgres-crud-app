@@ -2,6 +2,11 @@
 .venv/
 # артефакты живого прогона demo.ps1
 .demo/
+# промежуточные файлы сборки PDF (в git только reports/report.pdf)
+reports/report.html
+reports/_*.pdf
+reports/_*.png
+reports/*.tmp.pdf
 # служебные файлы Python
 __pycache__/
 *.pyc
