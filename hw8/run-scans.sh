@@ -12,8 +12,10 @@ BIN=".venv/Scripts"
 
 SEMGREP="$BIN/semgrep"
 BANDIT="$BIN/bandit"
+PYTHON_BIN="$BIN/python"
 [ -x "$SEMGREP" ] || SEMGREP="$BIN/semgrep.exe"
 [ -x "$BANDIT" ] || BANDIT="$BIN/bandit.exe"
+[ -x "$PYTHON_BIN" ] || PYTHON_BIN="$BIN/python.exe"
 
 if [ ! -x "$SEMGREP" ] || [ ! -x "$BANDIT" ]; then
   echo "semgrep/bandit не найдены в .venv — установите их (README, раздел 3)" >&2
@@ -32,6 +34,21 @@ for app in hw3 hw7; do
   echo "== bandit: $app =="
   "$BANDIT" -r "source/$app" -f json -o "scans/bandit/$app.json"
   "$BANDIT" -r "source/$app" -f txt  -o "scans/bandit/$app.txt"
+
+  # Журнал частичного разбора файлов (PartialParsing) — из JSON-отчёта Semgrep.
+  "$PYTHON_BIN" - "$app" <<'PY'
+import json, sys
+app = sys.argv[1]
+d = json.load(open(f"scans/semgrep/{app}.json", encoding="utf-8"))
+errs = d.get("errors", [])
+with open(f"scans/semgrep/{app}.parse-errors.txt", "w", encoding="utf-8") as fh:
+    fh.write(f"Semgrep {d.get('version', '')}: partial parse warnings for {app}\n")
+    fh.write(f"total: {len(errs)}\n\n")
+    for e in errs:
+        msg = " ".join(str(e.get("message", "")).split())
+        fh.write(f"[{e.get('level')}] {e.get('path')}: {msg}\n")
+print(f"  partial-parse warnings: {len(errs)}")
+PY
 done
 
 echo

@@ -1,0 +1,8 @@
+Semgrep 1.188.0: partial parse warnings for hw7
+total: 5
+
+[warn] source\hw7\src\templates\form.html: Syntax error at line source\hw7\src\templates\form.html:1: `{% extends "base.html" %} {% block content %}` was unexpected
+[warn] source\hw7\src\templates\index.html: Syntax error at line source\hw7\src\templates\index.html:1: `{% extends "base.html" %} {% block content %}` was unexpected
+[warn] source\hw7\src\templates\login.html: Syntax error at line source\hw7\src\templates\login.html:1: `{% extends "base.html" %} {% block title %}Вход · Склад{% endblock %} {% block content %}` was unexpected
+[warn] source\hw7\src\templates\table.html: Syntax error at line source\hw7\src\templates\table.html:1: `{% extends "base.html" %} {% block content %}` was unexpected
+[warn] source\hw7\src\templates\tables.html: Syntax error at line source\hw7\src\templates\tables.html:1: `{% extends "base.html" %} {% block content %}` was unexpected
