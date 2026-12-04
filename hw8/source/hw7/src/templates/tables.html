@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{% if edit_mode %}Что правим?{% else %}Таблицы базы{% endif %} 🐾</h1>
+    <p class="sub">{% if edit_mode %}Выбери таблицу — дальше найдёшь строку и нажмёшь «Изменить»{% else %}Четыре таблицы, три внешних ключа{% endif %}</p>
+  </div>
+</div>
+
+<div class="grid">
+  {% for t in tables %}
+  <div class="card">
+    <div class="top">
+      <h3><svg class="px v{{ loop.index }}"><use href="#cat-face"/></svg>{{ titles[t] }}</h3>
+    </div>
+    {% if counts %}<div class="count">{{ counts[t] }}</div>{% endif %}
+    <div class="tname">{{ t }}{% if counts %} · строк: {{ counts[t] }}{% endif %}</div>
+    <div class="actions">
+      <a class="btn sm" href="{{ url_for('view_table', table=t) }}">{% if edit_mode %}Выбрать строку{% else %}Открыть{% endif %}</a>
+      {% if not edit_mode %}
+      <a class="btn sm ghost" href="{{ url_for('add_row', table=t) }}">+ Добавить</a>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

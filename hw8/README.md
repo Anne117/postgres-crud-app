@@ -1,0 +1,163 @@
+# HW8 — SAST-анализ приложений практических работ №3 и №7
+
+Практическая работа №8: статический анализ безопасности (SAST) двух приложений
+учебного проекта «склад интернет-магазина» инструментами **Semgrep CE** и **Bandit**.
+Все результаты получены реальным запуском на реальном коде; отчёты сканеров сохранены
+в исходном виде.
+
+## 1. Что где лежит
+
+```text
+hw8/
+├── source/
+│   ├── hw3/                     исходники HW3 (main@3a1c8c6, каталог src/)
+│   │   ├── app.py
+│   │   ├── db.py
+│   │   ├── logger.py
+│   │   └── sqlsafe.py
+│   └── hw7/                     исходники HW7 (hw7@1bea747, каталог hw7/)
+│       ├── src/webapp.py        Flask-приложение
+│       ├── src/templates/*.html шаблоны Jinja
+│       ├── config/*.conf        конфиги приложения
+│       └── web.env              env-файл веб-приложения
+├── scans/
+│   ├── semgrep/
+│   │   ├── hw3.json  hw3.txt  hw3.log
+│   │   └── hw7.json  hw7.txt  hw7.log
+│   └── bandit/
+│       ├── hw3.json  hw3.txt
+│       └── hw7.json  hw7.txt
+├── reports/
+│   └── report.md                отчёт с таблицами 1–6, сравнением и рекомендациями
+├── tool-versions.txt            версии инструментов
+├── run-scans.sh                 скрипт повторного запуска всех четырёх сканирований
+└── README.md                    этот файл
+```
+
+`*.json` — машинно-читаемые отчёты, `*.txt` — текстовые отчёты, `*.log` — журнал запуска
+Semgrep (содержит число применённых правил и итоговую статистику).
+
+## 2. Откуда взяты исходники (проверка гипотезы)
+
+Репозиторий: <https://github.com/Anne117/postgres-crud-app>
+
+| Работа | Ветка | Коммит | Каталог | Обоснование |
+|---|---|---|---|---|
+| HW3 | `main` | `3a1c8c6` | `src/` | `src/` создан коммитом `ab0a052` «Практическое занятие 3…» и с тех пор не менялся (`git diff ab0a052 origin/main -- src` пуст) |
+| HW7 | `hw7` | `1bea747` | `hw7/` | коммиты «Задание №7: …», Flask-приложение `hw7/src/webapp.py` |
+
+Репозитории `postgres-app` (HW1) и `postgres-pinger` (HW2, HW6), а также каталоги `hw4/`, `hw5/`
+ветки `hw7` к HW3/HW7 не относятся и **не сканировались**.
+
+Выгрузка исходников без изменения содержимого:
+
+```bash
+git archive origin/main src | tar -x -C hw8/source/hw3 --strip-components=1
+git archive origin/hw7 hw7/src hw7/config hw7/web.env > /tmp/hw7.tar
+tar -xf /tmp/hw7.tar -C hw8/source/hw7 --strip-components=1
+```
+
+## 3. Установка инструментов
+
+Требуется Python 3.10+ (использован 3.11.16).
+
+```bash
+cd hw8
+python -m venv .venv
+# Windows (git-bash / cmd)
+./.venv/Scripts/python.exe -m pip install "semgrep==1.188.0" "bandit==1.9.4"
+# Linux / macOS
+# ./.venv/bin/python -m pip install "semgrep==1.188.0" "bandit==1.9.4"
+```
+
+Версии, зафиксированные при выполнении работы:
+
+| Инструмент | Версия |
+|---|---|
+| Semgrep CE | 1.188.0 |
+| Bandit | 1.9.4 |
+| Python | 3.11.16 |
+
+Наборы правил Semgrep подтягиваются из официального Registry при первом запуске
+(нужен доступ к сети; сами правила версионируются Semgrep и на момент работы соответствовали
+версии 1.188.0).
+
+## 4. Повторный запуск сканирования
+
+Все четыре сканирования одной командой:
+
+```bash
+cd hw8
+bash run-scans.sh
+```
+
+Либо вручную.
+
+Semgrep (для каждой работы — JSON- и текстовый отчёт):
+
+```bash
+export SEMGREP_SEND_METRICS=off
+
+./.venv/Scripts/semgrep.exe scan \
+  --config p/default --config p/flask --config p/security-audit \
+  --metrics=off --json  --output scans/semgrep/hw3.json source/hw3
+
+./.venv/Scripts/semgrep.exe scan \
+  --config p/default --config p/flask --config p/security-audit \
+  --metrics=off --text  --output scans/semgrep/hw3.txt  source/hw3
+
+./.venv/Scripts/semgrep.exe scan \
+  --config p/default --config p/flask --config p/security-audit \
+  --metrics=off --json  --output scans/semgrep/hw7.json source/hw7
+
+./.venv/Scripts/semgrep.exe scan \
+  --config p/default --config p/flask --config p/security-audit \
+  --metrics=off --text  --output scans/semgrep/hw7.txt  source/hw7
+```
+
+В Linux/macOS путь к бинарнику — `./.venv/bin/semgrep`.
+
+Bandit:
+
+```bash
+./.venv/Scripts/bandit.exe -r source/hw3 -f json -o scans/bandit/hw3.json
+./.venv/Scripts/bandit.exe -r source/hw3 -f txt  -o scans/bandit/hw3.txt
+./.venv/Scripts/bandit.exe -r source/hw7 -f json -o scans/bandit/hw7.json
+./.venv/Scripts/bandit.exe -r source/hw7 -f txt  -o scans/bandit/hw7.txt
+```
+
+## 5. Ожидаемый результат (контроль воспроизводимости)
+
+| Сканирование | Находок | Распределение |
+|---|---|---|
+| Semgrep — HW3 | 1 | ERROR 1 |
+| Semgrep — HW7 | 9 | ERROR 7, WARNING 2 |
+| Bandit — HW3 | 2 | Medium 1, Low 1 |
+| Bandit — HW7 | 2 | Medium 1, Low 1 |
+
+Применено правил: 292 (HW3) и 321 (HW7) — число указано в `scans/semgrep/*.log`.
+Объём проанализированного кода Bandit: 1032 строки (HW3), 368 строк (HW7).
+
+Совпадение этих чисел с `scans/*` означает, что сканирование воспроизведено корректно.
+Анализ находок, дедупликация, приоритеты и рекомендации — в `reports/report.md`
+(таблицы 1–6, разделы 6–7).
+
+## 6. Замечания по воспроизведению
+
+* `--metrics=off` отключает отправку телеметрии Semgrep; внешние сервисы не используются.
+* В JSON-отчётах Semgrep поле `extra.lines` содержит `requires login` — ограничение
+  бесплатной версии (фрагменты кода в JSON отдаются только после входа в Semgrep App).
+  Полные фрагменты кода есть в текстовых отчётах `scans/semgrep/*.txt`.
+* Правило `sqlalchemy-execute-raw-query` ориентировано на SQLAlchemy и не моделирует
+  `psycopg.sql`, поэтому даёт ложные срабатывания на безопасном идиоме
+  `sql.SQL(...).format(sql.Identifier(...))`. Подробный разбор — раздел 5 отчёта.
+* Исходный код HW3 и HW7 в `source/` — точные копии файлов из git (без правок),
+  чтобы сканирование можно было повторить офлайн и получить те же результаты.
+* Сканирование выполнено статически: приложения не запускались, зависимости приложений
+  не устанавливались, динамический анализ не проводился.
+
+## 7. Результат работы
+
+* Отчёт с шестью таблицами, сравнительным анализом, рекомендациями и примерами
+  безопасного кода: `reports/report.md`.
+* Первичные отчёты сканеров: `scans/semgrep/*`, `scans/bandit/*`.

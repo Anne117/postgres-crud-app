@@ -1,0 +1,8 @@
+Semgrep CE            1.188.0
+Bandit                1.9.4
+Python (scan venv)    3.11.16
+OS                    Windows 11 (local run, no Semgrep App / no telemetry)
+
+Semgrep rule packs: p/default, p/flask, p/security-audit
+Rules applied:      292 (source/hw3), 321 (source/hw7)
+Bandit profile:     default (all B1xx-B7xx plugins), no # nosec in code

@@ -1,0 +1,27 @@
+                  
+                  
+┌────────────────┐
+│ 1 Code Finding │
+└────────────────┘
+                     
+    source\hw3\app.py
+   ❯❯❱ python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query
+          ❰❰ Blocking ❱❱
+          Avoiding SQL string concatenation: untrusted input concatenated with raw SQL query can result in SQL
+          Injection. In order to execute raw query safely, prepared statement should be used. SQLAlchemy      
+          provides TextualSQL to easily used prepared statement with named parameters. For complex SQL        
+          composition, use SQL Expression Language or Schema Definition Language. In most cases, SQLAlchemy   
+          ORM will be a better option.                                                                        
+          Details: https://sg.run/2b1L                                                                        
+                                                                                                              
+          441┆ cur.execute(
+          442┆     f"""
+          443┆     SELECT cc.relname, ca.attname, pc.relname, pa.attname
+          444┆     FROM pg_constraint c
+          445┆     JOIN pg_class cc      ON cc.oid = c.conrelid
+          446┆     JOIN pg_namespace cn  ON cn.oid = cc.relnamespace
+          447┆     JOIN pg_class pc      ON pc.oid = c.confrelid
+          448┆     JOIN pg_namespace pn  ON pn.oid = pc.relnamespace
+          449┆     JOIN LATERAL unnest(c.conkey, c.confkey) AS k(child_att, parent_att)
+          450┆       ON true
+             [hid 9 additional lines, adjust with --max-lines-per-finding] 

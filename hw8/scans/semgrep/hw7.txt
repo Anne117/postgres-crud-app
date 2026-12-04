@@ -1,0 +1,68 @@
+                   
+                   
+┌─────────────────┐
+│ 9 Code Findings │
+└─────────────────┘
+                                      
+    source\hw7\src\templates\base.html
+    ❯❱ python.django.security.django-no-csrf-token.django-no-csrf-token
+          ❰❰ Blocking ❱❱
+          Manually-created forms in django templates should specify a csrf_token to prevent CSRF attacks.
+          Details: https://sg.run/N0Bp                                                                   
+                                                                                                         
+          330┆ <form method="post" action="{{ url_for('logout') }}" style="display:inline">
+          331┆   <button class="btn ghost sm" type="submit">Выйти</button>
+          332┆ </form>
+                                       
+    source\hw7\src\templates\login.html
+    ❯❱ python.django.security.django-no-csrf-token.django-no-csrf-token
+          ❰❰ Blocking ❱❱
+          Manually-created forms in django templates should specify a csrf_token to prevent CSRF attacks.
+          Details: https://sg.run/N0Bp                                                                   
+                                                                                                         
+           25┆ <form method="post">
+           26┆   <div class="field">
+           27┆     <label for="user">Логин</label>
+           28┆     <input id="user" name="user" autocomplete="username" required autofocus
+           29┆            value="{{ request.form.get('user','') }}" placeholder="app_user">
+           30┆   </div>
+           31┆   <div class="field">
+           32┆     <label for="password">Пароль</label>
+           33┆     <input id="password" name="password" type="password" autocomplete="current-password"
+               required placeholder="••••••••">                                                        
+           34┆   </div>
+             [hid 2 additional lines, adjust with --max-lines-per-finding] 
+                            
+    source\hw7\src\webapp.py
+   ❯❯❱ python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query
+          ❰❰ Blocking ❱❱
+          Avoiding SQL string concatenation: untrusted input concatenated with raw SQL query can result in SQL
+          Injection. In order to execute raw query safely, prepared statement should be used. SQLAlchemy      
+          provides TextualSQL to easily used prepared statement with named parameters. For complex SQL        
+          composition, use SQL Expression Language or Schema Definition Language. In most cases, SQLAlchemy   
+          ORM will be a better option.                                                                        
+          Details: https://sg.run/2b1L                                                                        
+                                                                                                              
+          217┆ cur.execute(
+          218┆     sql.SQL("SELECT id, COALESCE({}, id::text) FROM {} ORDER BY id LIMIT 500").format(
+          219┆         sql.Identifier(label_col), sql.Identifier(table)
+          220┆     )
+          221┆ )
+            ⋮┆----------------------------------------
+          279┆ cur.execute(sql.SQL("SELECT count(*) FROM {}").format(sql.Identifier(t)))
+            ⋮┆----------------------------------------
+          298┆ cur.execute(sql.SQL("SELECT count(*) FROM {}").format(sql.Identifier(t)))
+            ⋮┆----------------------------------------
+          378┆ cur.execute(query, vals)
+            ⋮┆----------------------------------------
+          411┆ cur.execute(sql.SQL("SELECT * FROM {} WHERE id = %s").format(sql.Identifier(table)),
+               (row_id,))                                                                          
+            ⋮┆----------------------------------------
+          435┆ cur.execute(query, (*vals, row_id))
+   
+    ❯❱ python.flask.security.audit.app-run-param-config.avoid_app_run_with_bad_host
+          ❰❰ Blocking ❱❱
+          Running flask app with host 0.0.0.0 could expose the server publicly.
+          Details: https://sg.run/eLby                                         
+                                                                               
+          453┆ app.run(host="0.0.0.0", port=int(os.getenv("PORT", "8000")), debug=False)
