@@ -13,6 +13,64 @@ cd /c/Users/Anya/vscode/hw8      # Windows git-bash
 
 ---
 
+## Если вы работаете в PowerShell (Windows)
+
+`2>/dev/null` и `head` — синтаксис bash. В PowerShell они дают ошибку
+`Out-File: Не удалось найти часть пути "C:\dev\null"`. Готовый сценарий уже написан:
+
+```powershell
+cd C:\Users\Anya\vscode\hw8
+.\demo.ps1            # все шаги 1–8, ~15 с
+.\demo.ps1 -Full      # + полный прогон run-scans.sh (шаг 9)
+```
+
+Если PowerShell блокирует запуск скриптов:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\demo.ps1
+```
+
+Эквиваленты отдельных шагов на PowerShell:
+
+```powershell
+# версии
+.\.venv\Scripts\semgrep.exe --version
+.\.venv\Scripts\bandit.exe --version
+
+# Bandit по HW7 (код возврата 1 = найдены проблемы, это нормально)
+.\.venv\Scripts\bandit.exe -r source\hw7 -f txt 2>$null | Select-Object -First 12
+"Bandit exit: $LASTEXITCODE"
+
+# Semgrep по HW7 (9 находок; шапка с рамкой идёт в stdout)
+.\.venv\Scripts\semgrep.exe scan --config p/default --config p/flask `
+  --config p/security-audit --metrics=off --text source\hw7 2>$null | Select-Object -First 25
+
+# сводка по всем четырём сканированиям
+.\.venv\Scripts\python.exe tools\summarize.py
+
+# CSRF: формы и отсутствие токена
+Select-String -Path source\hw7\src\templates\*.html -Pattern 'method="post"'
+Select-String -Path source\hw7\src\templates\*.html -Pattern 'csrf_token'
+
+# PartialParsing
+Get-Content scans\semgrep\hw7.parse-errors.txt -Encoding UTF8 -TotalCount 4
+
+# полный воспроизводимый прогон (bash есть в Git for Windows)
+bash run-scans.sh; "run-scans exit: $LASTEXITCODE"
+```
+
+Три особенности PowerShell, которые важно помнить:
+
+1. `2>$null` вместо `2>/dev/null`; `Select-Object -First N` вместо `head -N`.
+2. PowerShell 5.1 читает UTF-8 **без BOM** как ANSI и портит кириллицу — для файлов
+   используйте `Get-Content ... -Encoding UTF8` (в `demo.ps1` это уже учтено).
+3. Код возврата нативной программы лежит в `$LASTEXITCODE`; у Bandit `1` означает
+   «находки есть», а не ошибку.
+
+`demo.ps1` сохранён в UTF-8 с BOM — иначе PowerShell 5.1 не разберёт русский текст в скрипте.
+
+---
+
 ## Шаг 1. Версии инструментов (10 с)
 
 ```bash
