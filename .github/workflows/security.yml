@@ -1,0 +1,101 @@
+name: DevSecOps pipeline (SAST + DAST)
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+jobs:
+  sast:
+    name: SAST — Bandit + Semgrep
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install scanners
+        run: |
+          python -m pip install --upgrade pip
+          pip install bandit semgrep
+
+      - name: Bandit
+        run: |
+          mkdir -p reports
+          bandit -r hw7/src -f json -o reports/bandit.json || true
+          bandit -r hw7/src -f txt -o reports/bandit.txt || true
+          cat reports/bandit.txt
+
+      - name: Semgrep
+        run: |
+          semgrep scan --config p/python --config p/flask --json \
+            --output reports/semgrep.json hw7/src || true
+          test -f reports/semgrep.json || echo '{"results":[]}' > reports/semgrep.json
+
+      - name: Summary
+        run: python .github/scripts/summary.py sast reports
+
+      - name: Upload SAST reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: sast-reports-${{ github.sha }}
+          path: reports/
+          if-no-files-found: warn
+
+  dast:
+    name: DAST — Wapiti (authenticated)
+    runs-on: ubuntu-latest
+    if: >-
+      (github.event_name == 'push' && (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main')) ||
+      (github.event_name == 'pull_request' && github.base_ref == 'main')
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Start application stack
+        run: |
+          docker compose -f hw7/docker-compose.web.yml up -d --build
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8081/login >/dev/null; then exit 0; fi
+            sleep 3
+          done
+          docker compose -f hw7/docker-compose.web.yml logs
+          exit 1
+
+      - name: Install Wapiti
+        run: |
+          pip install wapiti3
+
+      - name: DAST scan (authenticated)
+        run: |
+          mkdir -p reports
+          wapiti -u http://127.0.0.1:8081/ --scope folder \
+            --form-url http://127.0.0.1:8081/login \
+            --form-user app_user --form-password user_secret \
+            -f json -o reports/wapiti-dast.json \
+            --max-scan-time 240 --max-attack-time 240 \
+            --flush-session || true
+          test -s reports/wapiti-dast.json || echo '{"vulnerabilities":{}}' > reports/wapiti-dast.json
+
+      - name: Summary
+        run: python .github/scripts/summary.py dast reports
+
+      - name: Upload DAST reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: dast-reports-${{ github.sha }}
+          path: reports/
+          if-no-files-found: warn
+
+      - name: Stop stack
+        if: always()
+        run: docker compose -f hw7/docker-compose.web.yml down -v
