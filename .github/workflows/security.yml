@@ -34,8 +34,8 @@ jobs:
 
       - name: Semgrep
         run: |
-          semgrep scan --config p/python --config p/flask --json \
-            --output reports/semgrep.json hw7/src || true
+          semgrep scan --config p/default --config p/flask --config p/security-audit \
+            --metrics=off --json --output reports/semgrep.json hw7/src || true
           test -f reports/semgrep.json || echo '{"results":[]}' > reports/semgrep.json
 
       - name: Summary
