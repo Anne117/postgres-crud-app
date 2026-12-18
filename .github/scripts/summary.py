@@ -63,9 +63,10 @@ def dast(reports: Path) -> None:
     vulns = data.get("vulnerabilities", {})
     total = sum(len(v) for v in vulns.values())
     levels = Counter()
+    level_names = {"0": "info", "1": "low", "2": "medium", "3": "high", "4": "critical"}
     for items in vulns.values():
         for item in items:
-            levels[item.get("level", "?")] += 1
+            levels[level_names.get(str(item.get("level", "?")), str(item.get("level", "?")))] += 1
     lines += [
         f"Найдено: **{total}** · High {levels.get('high', 0)}, "
         f"Medium {levels.get('medium', 0)}, Low {levels.get('low', 0)}, Info {levels.get('info', 0)}",
